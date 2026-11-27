@@ -1,0 +1,8 @@
+dist
+node_modules
+.turbo
+coverage
+packages/api-contract/openapi.json
+pnpm-lock.yaml
+**/generated
+apps/admin/src/routes/routeTree.gen.ts
