@@ -1,0 +1,48 @@
+[
+   { "query": "The feature is done. Open a PR to main for this branch.", "should_trigger": true },
+   {
+      "query": "Write the title and the description of the pull request for my changes.",
+      "should_trigger": true
+   },
+   { "query": "Check everything before I push this branch.", "should_trigger": true },
+   { "query": "Připrav PR, hotovo.", "should_trigger": true },
+   {
+      "query": "Finish the task: run what CI would run, check the commits and give me the PR text.",
+      "should_trigger": true
+   },
+   {
+      "query": "Is this branch ready for review? If yes, prepare the pull request.",
+      "should_trigger": true
+   },
+   {
+      "query": "Dokonči to a připrav popis do pull requestu podle šablony.",
+      "should_trigger": true
+   },
+   {
+      "query": "Wrap up the branch for a PR; I want the independent reviewer to look at it first.",
+      "should_trigger": true
+   },
+   {
+      "query": "Make it ready to merge into main, but do not push anything yourself.",
+      "should_trigger": true
+   },
+   { "query": "Address the CodeRabbit comments on PR #342.", "should_trigger": false },
+   {
+      "query": "Merge this branch into test so I can check it on staging.",
+      "should_trigger": false
+   },
+   { "query": "Review my colleague's PR #339.", "should_trigger": false },
+   { "query": "Write a commit message for the staged changes.", "should_trigger": false },
+   { "query": "Rebase the already pushed branch on main.", "should_trigger": false },
+   { "query": "Why does the CI job 'API tests' fail on main?", "should_trigger": false },
+   {
+      "query": "Add a section about screenshots to .github/PULL_REQUEST_TEMPLATE.md.",
+      "should_trigger": false
+   },
+   { "query": "Create a new branch for the ticket SRV-801.", "should_trigger": false },
+   { "query": "Proč neprošel lint v adminu?", "should_trigger": false },
+   {
+      "query": "Add an endpoint that returns the featured projects for the homepage.",
+      "should_trigger": false
+   }
+]

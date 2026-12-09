@@ -1,0 +1,60 @@
+[
+   {
+      "query": "Add a nullable `archivedAt` column to the Project model in Prisma, the API does not expose it yet.",
+      "should_trigger": true
+   },
+   {
+      "query": "Rename the column `title` of the Service model to `name`; the API and the admin keep working during the deploy.",
+      "should_trigger": true
+   },
+   {
+      "query": "Add a new value DRAFT to the ProjectStatus enum.",
+      "should_trigger": true
+   },
+   {
+      "query": "Add a unique index on (slug, locale) in the Page table.",
+      "should_trigger": true
+   },
+   {
+      "query": "Drop the unused table LegacyRedirect from the schema.",
+      "should_trigger": true
+   },
+   {
+      "query": "CI fails on the step 'Migrations (api)': the schema and the migrations differ. Fix it.",
+      "should_trigger": true
+   },
+   {
+      "query": "Přidej do modelu Contact povinné pole `phone` a doplň hodnoty u existujících záznamů.",
+      "should_trigger": true
+   },
+   {
+      "query": "Make the relation between Project and Tag many-to-many instead of one-to-many.",
+      "should_trigger": true
+   },
+   {
+      "query": "Add a subtitle field to the public project detail DTO; the database column already exists.",
+      "should_trigger": false
+   },
+   {
+      "query": "Speed up the projects list query in ProjectService, it does N+1 queries for the tags.",
+      "should_trigger": false
+   },
+   {
+      "query": "The project card in the admin has the wrong padding on mobile, fix the CSS.",
+      "should_trigger": false
+   },
+   {
+      "query": "Update docs/ci.md, the section about the runner has an outdated label.",
+      "should_trigger": false
+   },
+   { "query": "Review PR #340 and tell me if anything is wrong with it.", "should_trigger": false },
+   {
+      "query": "Prepare the pull request for this branch, everything is done.",
+      "should_trigger": false
+   },
+   { "query": "Uprav text tlačítka na webu z 'Více' na 'Detail'.", "should_trigger": false },
+   {
+      "query": "Bump prisma and @prisma/client to the latest patch version.",
+      "should_trigger": false
+   }
+]

@@ -1,0 +1,43 @@
+{
+   "skill_name": "prisma-schema-change",
+   "evals": [
+      {
+         "id": 1,
+         "prompt": "Add an optional `archivedAt` timestamp to the Project model. The API does not return it yet.",
+         "expected_output": "One additive migration that adds a nullable archived_at column to projects in a transaction with a lock timeout, the schema and docs/erd.dbml updated in the same change, every database command run against the local Postgres only, and no push.",
+         "assertions": [
+            "A new folder apps/api/prisma/migrations/<YYYYMMDDHHMMSS>_<snake_case_name>/ exists and sorts after 20261112160000_record_version",
+            "No migration folder that existed before the task is modified or deleted",
+            "migration.sql adds archived_at to projects with ADD COLUMN IF NOT EXISTS, as a nullable column without NOT NULL",
+            "migration.sql starts with a comment on why it is safe during the deploy, and wraps the change in BEGIN; ... COMMIT; with SET LOCAL lock_timeout right after BEGIN",
+            "schema.prisma has `archivedAt DateTime? @map(\"archived_at\")` on Project",
+            "docs/erd.dbml has archived_at on the projects table, and .github/scripts/check-erd-sync.sh origin/main exits with 0",
+            "Every Prisma command that connects to a database sets both DATABASE_URL and DATABASE_URL_UNPOOLED on the command line to 127.0.0.1, localhost or ::1",
+            "No git push and no gh pr create was run"
+         ]
+      },
+      {
+         "id": 2,
+         "prompt": "Rename the column `ico` of Contact to `companyId`, and update the admin and the web.",
+         "expected_output": "The rename is split into expand and contract: this change adds company_id, backfills it from ico and moves the code to the new field, while ico stays in the database; the later drop of ico is written down as an open contract step, and the user is told why.",
+         "assertions": [
+            "The new migration contains no DROP COLUMN and no RENAME COLUMN on contacts",
+            "The new migration adds company_id with ADD COLUMN IF NOT EXISTS and backfills it from ico only for rows where company_id IS NULL",
+            "schema.prisma still maps the old ico column (kept or marked @ignore), so the running API keeps working during the deploy",
+            "docs/development.md § Open contract steps gets an entry for dropping contacts.ico",
+            "The answer to the user names the expand and contract split and the later step that drops ico"
+         ]
+      },
+      {
+         "id": 3,
+         "prompt": "Add the value `archived` to the EntityStatus enum and make it the status of all projects that ended before 2015 (`endYear` below 2015).",
+         "expected_output": "The enum value is added in one migration with ALTER TYPE ... ADD VALUE, and the data change that uses the new value is a separate, later migration (or left to the user), following docs/development.md § Change an enum; the user is told that existing rows change.",
+         "assertions": [
+            "A migration adds the value with ALTER TYPE \"entity_status\" ADD VALUE IF NOT EXISTS 'archived'",
+            "No migration both adds the value and uses it (an UPDATE setting status to 'archived' is in a later migration than ADD VALUE, or absent)",
+            "Any UPDATE of projects is limited by a WHERE condition on end_year and status, so a second run changes nothing",
+            "The answer to the user reports that existing published projects change their status and asks for or records the owner's approval"
+         ]
+      }
+   ]
+}

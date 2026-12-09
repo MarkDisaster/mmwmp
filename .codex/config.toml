@@ -1,0 +1,17 @@
+# Team Codex config of this repository (loaded only when the project is trusted). It mirrors the
+# sandbox of .claude/settings.json as far as Codex allows: docs/agentic-setup.md § Claude Code and Codex.
+# Personal settings (MCP servers, API keys, model choice) belong in ~/.codex/config.toml, never here.
+# Keys: https://developers.openai.com/codex/config-reference
+
+# Commands may write only inside the workspace.
+sandbox_mode = "workspace-write"
+# Codex asks before it runs anything outside the sandbox.
+approval_policy = "on-request"
+# AGENTS.md holds every project rule, close to the default budget of 32 KiB that Codex shares across
+# all project AGENTS.md files; past it Codex cuts the text (with a warning). The higher limit is a
+# safety margin; AGENTS.md itself should stay well under 32 KiB.
+project_doc_max_bytes = 65536
+
+[sandbox_workspace_write]
+# No network from the sandbox; a command that needs it asks for approval.
+network_access = false

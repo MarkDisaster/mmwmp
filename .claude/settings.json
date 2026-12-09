@@ -1,0 +1,166 @@
+{
+   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+   "permissions": {
+      "disableBypassPermissionsMode": "disable",
+      "allow": [
+         "Bash(docker compose up -d --wait db)",
+         "Bash(pnpm be:start)",
+         "Bash(pnpm worktree:new *)",
+         "Bash(pnpm worktree:setup)",
+         "Bash(docker compose ps*)",
+         "Bash(docker compose logs*)"
+      ],
+      "deny": [
+         "Read(.env*)",
+         "Read(!.env.example)",
+         "Read(.dev.vars*)",
+         "Read(**/*.pem)",
+         "Read(**/*.key)",
+         "Read(~/.ssh/**)",
+         "Read(~/.aws/**)",
+         "Read(~/.config/gh/**)",
+         "Read(~/.wrangler/**)",
+         "Read(~/.railway/**)",
+         "Bash(printenv*)",
+         "Bash(git push --force *)",
+         "Bash(git push --force-with-lease*)",
+         "Bash(git push -f *)",
+         "Bash(git push * --force*)",
+         "Bash(git push * -f *)",
+         "Bash(git push * +*)",
+         "Bash(git push * --delete *)",
+         "Bash(git push * --all*)",
+         "Bash(git push * --mirror*)",
+         "Bash(git push * main)",
+         "Bash(git push * main *)",
+         "Bash(git push *:main)",
+         "Bash(git push *:main *)",
+         "Bash(git push *refs/heads/main*)",
+         "Bash(git push * test)",
+         "Bash(git push * test *)",
+         "Bash(git push *:test)",
+         "Bash(git push *:test *)",
+         "Bash(git push *refs/heads/test*)",
+         "Bash(gh pr merge * --admin*)",
+         "Bash(gh pr merge * --auto*)",
+         "Edit(/docker-compose.yml)",
+         "Edit(/docker-compose.yaml)",
+         "Edit(/docker-compose.override.yml)",
+         "Edit(/docker-compose.override.yaml)",
+         "Edit(/compose.yml)",
+         "Edit(/compose.yaml)",
+         "Edit(/compose.override.yml)",
+         "Edit(/compose.override.yaml)",
+         "Edit(/.github/compose.ci.yml)",
+         "Edit(/.env)"
+      ],
+      "ask": [
+         "Bash(git push *)",
+         "Bash(gh pr merge *)",
+         "Bash(gh workflow run *)",
+         "Bash(git reset --hard*)",
+         "Bash(git clean *)",
+         "Bash(git branch -D *)",
+         "Bash(docker compose attach *)",
+         "Bash(docker compose build *)",
+         "Bash(docker compose cp *)",
+         "Bash(docker compose create *)",
+         "Bash(docker compose down *)",
+         "Bash(docker compose exec *)",
+         "Bash(docker compose kill *)",
+         "Bash(docker compose pause *)",
+         "Bash(docker compose pull *)",
+         "Bash(docker compose push *)",
+         "Bash(docker compose restart *)",
+         "Bash(docker compose rm *)",
+         "Bash(docker compose run *)",
+         "Bash(docker compose scale *)",
+         "Bash(docker compose start *)",
+         "Bash(docker compose stop *)",
+         "Bash(docker compose unpause *)",
+         "Bash(docker compose watch *)",
+         "Bash(docker compose -*)",
+         "Bash(pnpm be:reset*)",
+         "Bash(pnpm worktree:remove *)",
+         "Bash(pnpm worktree:clean*)",
+         "Edit(/scripts/agent-hooks/**)",
+         "Edit(/.codex/**)",
+         "Edit(/.devcontainer/**)",
+         "Edit(/.github/workflows/**)",
+         "Edit(/.github/scripts/**)",
+         "Edit(/.github/branch-name-exceptions.txt)"
+      ]
+   },
+   "sandbox": {
+      "enabled": false,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "network": {
+         "allowedDomains": ["github.com", "api.github.com", "registry.npmjs.org"]
+      },
+      "credentials": {
+         "files": [
+            { "path": "~/.ssh", "mode": "deny" },
+            { "path": "~/.aws", "mode": "deny" },
+            { "path": "~/.wrangler", "mode": "deny" },
+            { "path": "~/.railway", "mode": "deny" }
+         ]
+      }
+   },
+   "hooks": {
+      "PreToolUse": [
+         {
+            "matcher": "Bash|Edit|Write|NotebookEdit|Read|Grep|Glob",
+            "hooks": [
+               {
+                  "type": "command",
+                  "command": "node",
+                  "args": ["${CLAUDE_PROJECT_DIR}/scripts/agent-hooks/guard-commands.mjs"],
+                  "timeout": 15,
+                  "onFailure": "block"
+               }
+            ]
+         }
+      ],
+      "WorktreeCreate": [
+         {
+            "hooks": [
+               {
+                  "type": "command",
+                  "command": "node",
+                  "args": ["${CLAUDE_PROJECT_DIR}/scripts/agent-hooks/worktree.mjs", "hook-create"],
+                  "timeout": 900
+               }
+            ]
+         }
+      ],
+      "WorktreeRemove": [
+         {
+            "hooks": [
+               {
+                  "type": "command",
+                  "command": "node",
+                  "args": ["${CLAUDE_PROJECT_DIR}/scripts/agent-hooks/worktree.mjs", "hook-remove"],
+                  "timeout": 300
+               }
+            ]
+         }
+      ],
+      "PostToolUse": [
+         {
+            "matcher": "Edit|Write",
+            "hooks": [
+               {
+                  "type": "command",
+                  "command": "node",
+                  "args": ["${CLAUDE_PROJECT_DIR}/scripts/agent-hooks/format-file.mjs"],
+                  "timeout": 60
+               }
+            ]
+         }
+      ]
+   },
+   "env": {
+      "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"
+   }
+}

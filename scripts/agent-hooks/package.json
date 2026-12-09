@@ -1,0 +1,13 @@
+{
+   "name": "agent-hooks",
+   "private": true,
+   "type": "module",
+   "description": "Claude Code hooks of this repository and their tests, outside the pnpm workspace",
+   "scripts": {
+      "test": "vitest run"
+   },
+   "devDependencies": {
+      "prettier": "3.8.3",
+      "vitest": "4.1.12"
+   }
+}

@@ -1,0 +1,63 @@
+[
+   {
+      "query": "Implement this section from Figma on the homepage: https://www.figma.com/design/AbC123/site?node-id=42-7",
+      "should_trigger": true
+   },
+   {
+      "query": "Build the new services card in apps/web exactly as in the Figma frame I linked.",
+      "should_trigger": true
+   },
+   {
+      "query": "The contact section on the web does not match the design in Figma anymore, update it to the frame node-id 13-15.",
+      "should_trigger": true
+   },
+   {
+      "query": "Udělej podle Figmy novou patičku webu, odkaz na frame posílám.",
+      "should_trigger": true
+   },
+   {
+      "query": "Create the empty state of the admin trash list from this Figma node: 88:120.",
+      "should_trigger": true
+   },
+   {
+      "query": "Here is a Figma link to the redesigned project detail header, turn it into code.",
+      "should_trigger": true
+   },
+   {
+      "query": "Naimplementuj tuhle komponentu z Figma návrhu do adminu, je to dialog pro pozvání uživatele.",
+      "should_trigger": true
+   },
+   {
+      "query": "Compare the about page with the Figma design and fix the differences in spacing and typography.",
+      "should_trigger": true
+   },
+   {
+      "query": "Push the current web homepage into Figma as a new frame.",
+      "should_trigger": false
+   },
+   {
+      "query": "Change the button padding on the web from px-6 to px-8.",
+      "should_trigger": false
+   },
+   {
+      "query": "Add a dark mode to the admin following the web pattern.",
+      "should_trigger": false
+   },
+   {
+      "query": "Deploy the admin Storybook to Chromatic.",
+      "should_trigger": false
+   },
+   {
+      "query": "Add a subtitle field to the public project detail so the web can show it under the title.",
+      "should_trigger": false
+   },
+   { "query": "Přelož chybějící texty v admin/en.json.", "should_trigger": false },
+   {
+      "query": "Why do we not use Figma Code Connect? Explain the decision.",
+      "should_trigger": false
+   },
+   {
+      "query": "Prepare the pull request for this branch, everything is done.",
+      "should_trigger": false
+   }
+]

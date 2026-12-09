@@ -1,0 +1,6 @@
+# Gitignored files that a new worktree gets from the main checkout (`.gitignore` syntax; only files
+# that git also ignores are copied, and a file the worktree already has is kept). Read by
+# scripts/agent-hooks/worktree.mjs (`pnpm worktree:new`, `pnpm worktree:setup`, the Claude Code hook)
+# and by the Codex app. See docs/agentic-setup.md § Agents and worktrees.
+.env
+.env.*

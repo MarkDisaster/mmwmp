@@ -1,0 +1,76 @@
+[
+   {
+      "query": "Add a subtitle field to the public project detail so the web can show it under the title.",
+      "should_trigger": true
+   },
+   {
+      "query": "The admin services table needs to show how many projects use each tag; the API does not return that count yet.",
+      "should_trigger": true
+   },
+   {
+      "query": "Create POST /projects/:id/duplicate that copies a project with all its blocks and returns the new one.",
+      "should_trigger": true
+   },
+   {
+      "query": "When two editors save the same slug, return a dedicated error code instead of a generic 409 so the admin can show a proper message.",
+      "should_trigger": true
+   },
+   {
+      "query": "CI fails on the step 'API contract and clients' with 'openapi.json is stale' after my DTO change. Fix it.",
+      "should_trigger": true
+   },
+   {
+      "query": "The generated admin client types `year` as string although the API sends a number. The Swagger decorator is probably wrong.",
+      "should_trigger": true
+   },
+   {
+      "query": "Rename the query parameter `cat` to `category` on GET /services and update the admin and the web.",
+      "should_trigger": true
+   },
+   {
+      "query": "Přidej do API u služby pole `priceFrom` a zobraz ho na webu v kartě služby.",
+      "should_trigger": true
+   },
+   {
+      "query": "Make the `description` of a file optional in UpdateFileDto, the admin should be able to clear it.",
+      "should_trigger": true
+   },
+   {
+      "query": "Endpoint pro seznam projektů má vracet i počet obrázků, admin ho potřebuje v tabulce.",
+      "should_trigger": true
+   },
+   {
+      "query": "Log the real cause when the chat stream fails in the API service; nothing else changes.",
+      "should_trigger": false
+   },
+   {
+      "query": "Add a nullable `archivedAt` column to the Project model in Prisma, the API does not expose it yet.",
+      "should_trigger": false
+   },
+   {
+      "query": "The project card in the admin has the wrong padding on mobile, fix the CSS.",
+      "should_trigger": false
+   },
+   {
+      "query": "Update docs/tooling.md, the section about Kubb has an outdated version number.",
+      "should_trigger": false
+   },
+   {
+      "query": "The auth e2e test in apps/api is flaky on CI, find out why.",
+      "should_trigger": false
+   },
+   { "query": "Review PR #340 and tell me if anything is wrong with it.", "should_trigger": false },
+   {
+      "query": "Speed up the projects list query in ProjectService, it does N+1 queries for the tags.",
+      "should_trigger": false
+   },
+   { "query": "Uprav text tlačítka na webu z 'Více' na 'Detail'.", "should_trigger": false },
+   {
+      "query": "Bump @kubb/cli to the latest minor version and check that nothing breaks.",
+      "should_trigger": false
+   },
+   {
+      "query": "Prepare the pull request for this branch, everything is done.",
+      "should_trigger": false
+   }
+]

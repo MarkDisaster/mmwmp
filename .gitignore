@@ -1,0 +1,38 @@
+node_modules
+dist
+.next
+.turbo
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+*.local.md
+.worktrees
+.vercel
+
+# Generated at build time (`generate:docgen`, run by `prebuild`) and served from public/.
+# react-docgen writes keys in the order its parallel file reads finish, so a committed copy
+# changes on every run.
+apps/*/public/react-docgen.json
+
+# Local workspace of the plan-driven development runs (ledgers, review diffs, reports).
+.superpowers/
+
+# Local and shared configuration of the AI coding agents (see docs/agentic-setup.md).
+.claude/*
+!.claude/CLAUDE.md
+!.claude/settings.json
+!.claude/agents/
+!.claude/skills/
+.claude/settings.local.json
+.claude/*.local.md
+.claude/worktrees/
+.claude/.cc-writes/
+# Codex: the team config, hooks, command rules, custom agents and the local environment (worktree
+# setup) are tracked. Personal settings (MCP servers, keys) belong in ~/.codex/config.toml.
+.codex/*
+!.codex/config.toml
+!.codex/hooks.json
+!.codex/rules/
+!.codex/agents/
+!.codex/environments/

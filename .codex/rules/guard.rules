@@ -1,0 +1,190 @@
+# Command rules of Codex for this repository: the Codex counterpart of the deny and ask rules in
+# .claude/settings.json. A rule matches a command by its first words (prefix), so it catches the
+# usual spellings only. The full guard (scripts/agent-hooks/guard-commands.mjs) runs before every
+# shell command too, through .codex/hooks.json.
+# A guardrail, not the security boundary: docs/agentic-setup.md § Claude Code and Codex.
+# Syntax: https://developers.openai.com/codex/rules (forbidden > prompt > allow when several match).
+
+# Every push asks; pushes to the protected branches, force pushes and branch deletion never run.
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = "A push needs the user's explicit request (AGENTS.md, Trust levels).",
+    match = ["git push origin mm-be-feature"],
+    not_match = ["git pull origin main"],
+)
+
+prefix_rule(
+    pattern = ["git", "push", ["--force", "-f", "--force-with-lease", "--all", "--mirror", "--delete", "-d"]],
+    decision = "forbidden",
+    justification = "Force pushes, --all, --mirror and deleting remote branches are done by the owner.",
+    match = ["git push --force origin feature", "git push -f", "git push --delete origin feature"],
+    not_match = ["git push origin feature"],
+)
+
+prefix_rule(
+    pattern = ["git", "push", "origin", ["main", "test", "HEAD:main", "HEAD:test", "+main", "+test", ":main", ":test", "--force", "-f", "--force-with-lease", "--delete", "-d"]],
+    decision = "forbidden",
+    justification = "main changes only through a reviewed pull request, test (staging) only by the owner.",
+    match = ["git push origin main", "git push origin HEAD:test", "git push origin --force feature"],
+    not_match = ["git push origin mm-be-feature"],
+)
+
+# Merges, workflow runs and destructive local Git commands ask first.
+prefix_rule(
+    pattern = ["gh", "pr", "merge"],
+    decision = "prompt",
+    justification = "Merging is done by the owner; never --admin or --auto (AGENTS.md, Git Flow).",
+    match = ["gh pr merge 12 --squash"],
+    not_match = ["gh pr view 12"],
+)
+
+prefix_rule(
+    pattern = ["gh", "pr", "review"],
+    decision = "forbidden",
+    justification = "An agent never approves or reviews a pull request in the user's name.",
+    match = ["gh pr review 12 --approve"],
+    not_match = ["gh pr view 12"],
+)
+
+prefix_rule(
+    pattern = ["gh", "workflow", "run"],
+    decision = "prompt",
+    justification = "A workflow run needs the user's confirmation.",
+    match = ["gh workflow run ci.yml"],
+    not_match = ["gh workflow list"],
+)
+
+prefix_rule(
+    pattern = ["gh", ["secret", "variable", "ruleset"]],
+    decision = "prompt",
+    justification = "Secrets, variables and rulesets of the repository belong to the owner.",
+    match = ["gh secret set X", "gh ruleset list"],
+    not_match = ["gh run list"],
+)
+
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "prompt",
+    justification = "Discards local work; needs the user's confirmation.",
+    match = ["git reset --hard origin/main"],
+    not_match = ["git reset HEAD file"],
+)
+
+prefix_rule(
+    pattern = ["git", "clean"],
+    decision = "prompt",
+    justification = "Deletes untracked files; needs the user's confirmation.",
+    match = ["git clean -fd"],
+    not_match = ["git status"],
+)
+
+prefix_rule(
+    pattern = ["git", "branch", ["-D", "-d", "--delete"]],
+    decision = "prompt",
+    justification = "Deleting a branch needs the user's confirmation.",
+    match = ["git branch -D old"],
+    not_match = ["git branch --show-current"],
+)
+
+# Deploy and provider CLIs: deploys, environment variables and databases of the providers are
+# done by CI or the owner. Local subcommands (wrangler dev, vercel dev) ask.
+prefix_rule(
+    pattern = [["vercel", "wrangler"]],
+    decision = "prompt",
+    justification = "Provider CLI; only local development subcommands are expected.",
+    match = ["vercel dev", "wrangler dev"],
+    not_match = ["pnpm build"],
+)
+
+prefix_rule(
+    pattern = ["vercel", ["deploy", "--prod", "env", "pull", "link", "login", "promote", "redeploy", "rollback", "remove", "rm", "domains", "dns"]],
+    decision = "forbidden",
+    justification = "Vercel deploys and production variables are handled by CI or the owner.",
+    match = ["vercel deploy", "vercel env pull"],
+    not_match = ["vercel dev"],
+)
+
+prefix_rule(
+    pattern = ["wrangler", ["deploy", "publish", "secret", "r2", "kv", "d1", "login"]],
+    decision = "forbidden",
+    justification = "Cloudflare deploys, secrets and storage are handled by CI or the owner.",
+    match = ["wrangler deploy", "wrangler r2 object get x"],
+    not_match = ["wrangler dev"],
+)
+
+prefix_rule(
+    pattern = ["wrangler", "pages", ["deploy", "publish", "secret", "project"]],
+    decision = "forbidden",
+    justification = "The admin is deployed to Cloudflare Pages by CI.",
+    match = ["wrangler pages deploy dist"],
+    not_match = ["wrangler pages dev dist"],
+)
+
+prefix_rule(
+    pattern = [["railway", "neonctl", "sentry-cli"]],
+    decision = "forbidden",
+    justification = "Railway, Neon and Sentry hold production data and deploys; the owner uses them.",
+    match = ["railway up", "neonctl branches list", "sentry-cli releases new 1"],
+    not_match = ["pnpm test"],
+)
+
+prefix_rule(
+    pattern = [["npx", "pnpm", "pnpx"], ["vercel", "wrangler", "railway", "neonctl", "sentry-cli", "@sentry/cli"]],
+    decision = "prompt",
+    justification = "Provider CLI through a package runner; only local development is expected.",
+    match = ["npx vercel deploy", "pnpm wrangler dev"],
+    not_match = ["pnpm build"],
+)
+
+prefix_rule(
+    pattern = ["docker", ["push", "login"]],
+    decision = "forbidden",
+    justification = "Images are published by CI.",
+    match = ["docker push image", "docker login"],
+    not_match = ["docker compose up"],
+)
+
+prefix_rule(
+    pattern = [["npm", "pnpm"], "publish"],
+    decision = "forbidden",
+    justification = "The packages of this repository are private.",
+    match = ["npm publish", "pnpm publish"],
+    not_match = ["npm test"],
+)
+
+# Prisma reads its database URL from apps/api/.env, which may point at staging or production:
+# a command that connects to a database asks (the prisma-schema-change skill sets a local URL).
+prefix_rule(
+    pattern = ["prisma", ["migrate", "db", "studio"]],
+    decision = "prompt",
+    justification = "Connects to the database of apps/api/.env unless a local URL is set.",
+    match = ["prisma migrate deploy", "prisma db push"],
+    not_match = ["prisma generate"],
+)
+
+prefix_rule(
+    pattern = [["npx", "pnpm"], "prisma", ["migrate", "db", "studio"]],
+    decision = "prompt",
+    justification = "Connects to the database of apps/api/.env unless a local URL is set.",
+    match = ["pnpm prisma migrate dev --create-only", "npx prisma db seed"],
+    not_match = ["pnpm prisma generate"],
+)
+
+# The environment holds secrets.
+prefix_rule(
+    pattern = ["printenv"],
+    decision = "forbidden",
+    justification = "Prints secret environment variables.",
+    match = ["printenv", "printenv DATABASE_URL"],
+    not_match = ["pnpm test"],
+)
+
+# The GitHub token never leaves gh: printing it would let another HTTP client skip the guard.
+prefix_rule(
+    pattern = ["gh", "auth", "token"],
+    decision = "forbidden",
+    justification = "The token stays inside gh, whose requests the guard checks (docs/agentic-setup.md).",
+    match = ["gh auth token"],
+    not_match = ["gh auth status"],
+)

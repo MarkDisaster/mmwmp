@@ -1,0 +1,500 @@
+// Types as PostgreSQL stores them: Prisma String is text, DateTime is timestamp(3) without time
+// zone (Prisma writes UTC), Int is integer. Closed value sets are the native enums below.
+
+Enum entity_status {
+   draft
+   published
+}
+
+Enum language {
+   cs
+   en
+}
+
+Enum file_processing_status {
+   PENDING
+   PROCESSING
+   READY
+   FAILED
+}
+
+Enum file_variant_type {
+   thumbnail
+   medium
+   large
+   original
+}
+
+Enum permission_action {
+   read
+   create
+   update
+   delete
+   publish
+}
+
+Enum permission_resource {
+   projects
+   services
+   tags
+   files
+   users
+   roles
+   contact
+   audit_logs
+   runner_scores
+}
+
+Enum slug_redirect_resource {
+   project
+   service
+}
+
+Enum audit_actor_type {
+   user
+   ai
+   system [note: 'Background jobs, e.g. the trash purge']
+}
+
+Table roles {
+   id int [pk, increment]
+   name text [unique, not null]
+   is_system boolean [not null, default: false]
+   is_admin boolean [not null, default: false]
+   created_by_id int
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+   updated_at timestamp(3) [not null, note: 'Set by Prisma (@updatedAt), no DB default']
+}
+
+Table role_permissions {
+   id int [pk, increment]
+   role_id int [not null]
+   resource permission_resource [not null]
+   action permission_action [not null]
+
+   indexes {
+      (role_id, resource, action) [unique]
+   }
+}
+
+Table users {
+   id int [pk, increment]
+   email text [unique, not null]
+   first_name text [not null]
+   last_name text [not null]
+   avatar_path text [note: 'R2 storage path']
+   role_id int [not null, ref: > roles.id]
+   deleted_at timestamp(3) [note: 'Soft delete']
+   deactivated_at timestamp(3) [note: 'Deactivated account cannot sign in; null = active']
+   deactivated_by_id int
+   sessions_valid_after timestamp(3) [note: 'Access tokens issued before this moment are void (set on reactivation); null = none voided']
+   invited_at timestamp(3) [note: 'When invitation was sent']
+   accepted_invitation_at timestamp(3) [note: 'When invitation was accepted']
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+   updated_at timestamp(3) [not null, note: 'Set by Prisma (@updatedAt), no DB default']
+
+   checks {
+      `email = lower(btrim(email))` [name: 'users_email_normalized_check']
+   }
+
+   Note: 'email is trimmed and lower case, kept so by users_email_normalized_check (not modelled by Prisma)'
+}
+
+Table auth {
+   id int [pk, increment]
+   user_id int [unique, not null]
+   password text [not null]
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+   updated_at timestamp(3) [not null, note: 'Set by Prisma (@updatedAt), no DB default']
+}
+
+Table refresh_tokens {
+   id int [pk, increment]
+   user_id int [not null, ref: > users.id]
+   token text [unique, note: 'Legacy plaintext token, nullable; to be dropped in a contract migration']
+   token_hash text [unique, note: 'SHA-256 of the token, the only form stored for new tokens (nullable until the contract migration)']
+   family_id uuid [note: 'Tokens of one login share it; a rotation inherits it (reuse detection revokes the family)']
+   session_started_at timestamp(3) [note: 'Start of the session (absolute lifetime), inherited by a rotation']
+   expires_at timestamp(3) [not null]
+   is_revoked boolean [not null, default: false]
+   rotated_at timestamp(3) [note: 'Set only when a rotation revokes the token; such a token presented again is a reuse']
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+   indexes {
+      family_id
+   }
+}
+
+Table projects {
+   id int [pk, increment]
+   title text [not null, default: '', note: 'Denormalized from primary translation for sorting']
+   status entity_status [not null, default: 'draft']
+   company text [note: 'Company or client the project was made for']
+   start_year int
+   end_year int
+   ongoing boolean [not null, default: false, note: 'Still running (web: start year to the current year); needs start_year, forbids end_year (checked by the API)']
+   slug text [unique, not null]
+   thumbnail_id int
+   created_by_id int
+   sort_order int [not null, default: 0, note: 'Manual display order, lower first (POST /projects/:id/move, new projects go last)']
+   show_on_homepage boolean [not null, default: false, note: 'Shown in the homepage section']
+   published_at timestamp(3)
+   deleted_at timestamp(3) [note: 'Trash; set together with original_slug (CHECK projects_trash_check)']
+   deleted_by_id int
+   original_slug text [note: 'Slug before the trash rename to <slug>--trashed-<id>']
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+   updated_at timestamp(3) [not null, note: 'Set by Prisma (@updatedAt), no DB default; a move sets it in SQL']
+   version int [not null, default: 0, note: 'Optimistic lock: raised by every write, a change sent with an older version is a 409']
+
+   indexes {
+      deleted_at [note: 'Trash list and purge job']
+   }
+
+   checks {
+      `end_year IS NULL OR (start_year IS NOT NULL AND end_year >= start_year)` [name: 'projects_year_range_check']
+      `(deleted_at IS NULL) = (original_slug IS NULL)` [name: 'projects_trash_check']
+   }
+
+   Note: 'The project links (the first one is the main link) live in project_links, not here'
+}
+
+Table project_translations {
+   id int [pk, increment]
+   project_id int [not null, ref: > projects.id]
+   language language [not null]
+   title text [not null]
+   role text [note: 'Role on the project, e.g. Frontend developer']
+   description text
+   content text [note: 'Rich text / markdown']
+   meta_title text
+   meta_description text
+
+   indexes {
+      (project_id, language) [unique]
+   }
+}
+
+Table project_media {
+   id int [pk, increment]
+   project_id int [not null, ref: > projects.id]
+   file_id int [not null, ref: > files.id]
+   language language [note: 'null = all languages']
+   sort_order int [not null, default: 0]
+}
+
+Table project_links {
+   id int [pk, increment]
+   project_id int [not null, ref: > projects.id]
+   label text [note: 'e.g. GitHub; null = the web shows the domain']
+   url text [not null]
+   sort_order int [not null, default: 0, note: 'Display order, 0 = the main link']
+
+   indexes {
+      project_id
+   }
+
+   Note: 'Ordered links of a project; the first one (sort_order 0) is the main project link. Up to 11 (MAX_PROJECT_LINKS), replaced as a whole by PUT /projects/:id/links'
+}
+
+Table tags {
+   id int [pk, increment]
+   slug text [unique, not null, note: 'Language-independent identity; the names are in tag_translations']
+   color text [note: 'Hex color for UI']
+   created_by_id int
+   sort_order int [not null, default: 0, note: 'Global manual display order, lower first (POST /tags/:id/move, new tags go last)']
+   deleted_at timestamp(3) [note: 'Trash; set together with original_slug (CHECK tags_trash_check)']
+   deleted_by_id int
+   original_slug text [note: 'Slug before the trash rename to <slug>--trashed-<id>']
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+   updated_at timestamp(3) [not null, note: 'Set by Prisma (@updatedAt), no DB default; a move sets it in SQL']
+   version int [not null, default: 0, note: 'Optimistic lock: raised by every write, a change sent with an older version is a 409']
+
+   indexes {
+      deleted_at
+   }
+
+   checks {
+      `(deleted_at IS NULL) = (original_slug IS NULL)` [name: 'tags_trash_check']
+   }
+}
+
+Table tag_translations {
+   id int [pk, increment]
+   tag_id int [not null, ref: > tags.id, note: 'ON DELETE CASCADE']
+   language language [not null, note: 'cs for every tag, en optional (the web falls back to cs)']
+   name text [not null, note: 'Not unique: the slug is the identity']
+
+   indexes {
+      (tag_id, language) [unique]
+   }
+}
+
+Table project_tags {
+   project_id int [not null, ref: > projects.id]
+   tag_id int [not null, ref: > tags.id]
+   sort_order int [not null, default: 0, note: 'Order of the tags within one project, independent of tags.sort_order']
+
+   indexes {
+      (project_id, tag_id) [pk]
+   }
+}
+
+Table services {
+   id int [pk, increment]
+   title text [not null, default: '', note: 'Denormalized from primary translation for sorting']
+   status entity_status [not null, default: 'draft']
+   slug text [unique, not null]
+   sort_order int [not null, default: 0, note: 'Manual display order, lower first (POST /services/:id/move, new services go last)']
+   show_on_homepage boolean [not null, default: false, note: 'Shown in the homepage section']
+   created_by_id int
+   published_at timestamp(3)
+   deleted_at timestamp(3) [note: 'Trash; set together with original_slug (CHECK services_trash_check)']
+   deleted_by_id int
+   original_slug text [note: 'Slug before the trash rename to <slug>--trashed-<id>']
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+   updated_at timestamp(3) [not null, note: 'Set by Prisma (@updatedAt), no DB default; a move sets it in SQL']
+   version int [not null, default: 0, note: 'Optimistic lock: raised by every write, a change sent with an older version is a 409']
+
+   indexes {
+      deleted_at
+   }
+
+   checks {
+      `(deleted_at IS NULL) = (original_slug IS NULL)` [name: 'services_trash_check']
+   }
+}
+
+Table service_translations {
+   id int [pk, increment]
+   service_id int [not null]
+   language language [not null]
+   title text [not null]
+   description text
+   content text [note: 'Rich text / markdown']
+   meta_title text
+   meta_description text
+
+   indexes {
+      (service_id, language) [unique]
+   }
+}
+
+Table service_projects {
+   service_id int [not null]
+   project_id int [not null]
+   sort_order int [not null, default: 0]
+
+   indexes {
+      (service_id, project_id) [pk]
+   }
+}
+
+Table slug_redirects {
+   id int [pk, increment]
+   resource slug_redirect_resource [not null]
+   old_slug text [not null, note: 'Former public slug']
+   target_id int [not null, note: 'Id of the project or service (no FK: one table serves two resources, the API deletes the rows of a removed record)']
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+   indexes {
+      (resource, old_slug) [unique]
+      (resource, target_id)
+   }
+
+   Note: 'A published slug that was changed; the web answers 308 to the current one'
+}
+
+Table files {
+   id int [pk, increment]
+   filename text [not null]
+   original_name text [not null]
+   display_name text [note: 'User-editable name']
+   alt_text text [note: 'Description of the image in the language of the file (max 300)']
+   mime_type text [not null]
+   size int [not null, note: 'File size in bytes']
+   width int [note: 'Image width in px']
+   height int [note: 'Image height in px']
+   storage_path text [not null]
+   language language
+   processing_status file_processing_status [not null, default: 'READY', note: 'Async thumbnail processing']
+   processing_error text
+   created_by_id int
+   deleted_at timestamp(3) [note: 'Trash; storage objects stay until the permanent delete']
+   deleted_by_id int
+   version int [not null, default: 0, note: 'Optimistic lock: raised by every write, a change sent with an older version is a 409']
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+   indexes {
+      deleted_at
+   }
+}
+
+Table file_variants {
+   id int [pk, increment]
+   file_id int [not null]
+   variant file_variant_type [not null]
+   storage_path text [not null]
+   mime_type text [not null]
+   size int [not null]
+   width int
+   height int
+
+   indexes {
+      (file_id, variant) [unique]
+   }
+}
+
+Table contacts {
+   id int [pk, increment]
+   company_name text [note: 'Company name']
+   phone text
+   email text
+   street text
+   zip text
+   city text
+   ico text [note: 'Company ID (IČO)']
+   vat_payer boolean [not null, default: false]
+   linkedin_url text
+   github_url text
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+   updated_at timestamp(3) [not null, note: 'Set by Prisma (@updatedAt), no DB default']
+   version int [not null, default: 0, note: 'Optimistic lock: raised by every write, a change sent with an older version is a 409']
+
+   Note: 'Singleton — max 1 row'
+}
+
+Table contact_translations {
+   id int [pk, increment]
+   contact_id int [not null]
+   language language [not null]
+   description text [note: 'Localized about-me description']
+   about_title text [note: 'Localized heading of the About section; null = web default']
+
+   indexes {
+      (contact_id, language) [unique]
+   }
+}
+
+Table runner_scores {
+   id int [pk, increment]
+   nick text [not null, note: 'Player nickname: 1 to 3 uppercase letters or digits']
+   score int [not null]
+   seconds int [not null, note: 'Length of the run']
+   hidden boolean [not null, default: false, note: 'Hidden from the leaderboard by an admin']
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+   indexes {
+      (hidden, score [desc], created_at, id) [note: 'Leaderboard, a run rank and the cleanup: an ordered range of this index']
+      created_at [note: 'Admin list, newest first']
+   }
+
+   Note: 'Score of the runner game in the web hero'
+}
+
+Table conversations {
+   id text [pk, note: 'UUID string generated by Prisma, no DB default']
+   user_id int [not null, ref: > users.id]
+   title text
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+   updated_at timestamp(3) [not null, note: 'Set by Prisma (@updatedAt), no DB default']
+
+   indexes {
+      (user_id, updated_at [desc])
+   }
+
+   Note: 'AURORA chat conversation of an admin user'
+}
+
+Table messages {
+   id text [pk, note: 'ID of the AI SDK UIMessage (not generated by the database)']
+   conversation_id text [not null]
+   role text [not null, note: 'system | user | assistant (role of the UIMessage)']
+   content jsonb [not null, note: 'The whole AI SDK UIMessage, including its parts']
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+   updated_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`, note: 'Time of the last write (a pending tool approval expires by it); Prisma also sets it on update']
+   version int [not null, default: 0, note: 'Optimistic lock: an answered assistant message is written only over the version it was read at']
+
+   indexes {
+      (conversation_id, created_at)
+   }
+}
+
+Table ai_interactions {
+   id int [pk, increment]
+   conversation_id text [not null]
+   user_id int
+   provider text [not null, note: 'google | anthropic']
+   model text [not null, note: 'e.g. gemini-3.5-flash']
+   input_tokens int [not null]
+   output_tokens int [not null]
+   total_tokens int [not null]
+   cache_read_tokens int [note: 'Part of input_tokens read from the provider prompt cache; null = not reported']
+   cache_write_tokens int [note: 'Part of input_tokens written to the provider prompt cache; null = not reported']
+   input_cost_cents decimal(12,6) [not null, default: 0, note: 'unused, dropped by a follow-up migration']
+   output_cost_cents decimal(12,6) [not null, default: 0, note: 'unused, dropped by a follow-up migration']
+   total_cost_cents decimal(12,6) [not null, default: 0, note: 'unused, dropped by a follow-up migration']
+   latency_ms int [not null]
+   tool_call_count int [not null, default: 0]
+   step_count int [not null, default: 0]
+   finish_reason text
+   error text
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+   indexes {
+      conversation_id
+      (user_id, created_at)
+      created_at
+   }
+
+   Note: 'AI observability — one row per model call (tokens, latency)'
+}
+
+Table audit_logs {
+   id int [pk, increment]
+   user_id int
+   actor_type audit_actor_type [not null]
+   action text [not null, note: 'e.g. project.create | project.move | project.delete']
+   resource_type text [not null, note: 'e.g. project | user']
+   resource_id text
+   metadata jsonb
+   ip_address text
+   user_agent text
+   conversation_id text
+   created_at timestamp(3) [not null, default: `CURRENT_TIMESTAMP`]
+
+   indexes {
+      (user_id, created_at)
+      (resource_type, resource_id)
+      (action, created_at)
+      created_at
+   }
+
+   Note: 'Who did what: user actions and AI tool calls'
+}
+
+// Inline refs above are ON DELETE RESTRICT in the DB (Prisma default for a required relation),
+// except tag_translations.tag_id, which is ON DELETE CASCADE (see its note).
+// Every other delete rule is written out below. All FKs are also ON UPDATE CASCADE.
+Ref: users.id - auth.user_id [delete: cascade]
+Ref: role_permissions.role_id > roles.id [delete: cascade]
+Ref: service_translations.service_id > services.id [delete: cascade]
+Ref: service_projects.service_id > services.id [delete: cascade]
+Ref: service_projects.project_id > projects.id [delete: cascade]
+Ref: file_variants.file_id > files.id [delete: cascade]
+Ref: contact_translations.contact_id > contacts.id [delete: cascade]
+Ref: messages.conversation_id > conversations.id [delete: cascade]
+Ref: ai_interactions.conversation_id > conversations.id [delete: cascade]
+Ref: roles.created_by_id > users.id [delete: set null]
+Ref: projects.thumbnail_id > files.id [delete: set null]
+Ref: projects.created_by_id > users.id [delete: set null]
+Ref: tags.created_by_id > users.id [delete: set null]
+Ref: tags.deleted_by_id > users.id [delete: set null]
+Ref: projects.deleted_by_id > users.id [delete: set null]
+Ref: services.deleted_by_id > users.id [delete: set null]
+Ref: files.deleted_by_id > users.id [delete: set null]
+Ref: users.deactivated_by_id > users.id [delete: set null]
+Ref: services.created_by_id > users.id [delete: set null]
+Ref: files.created_by_id > users.id [delete: set null]
+Ref: ai_interactions.user_id > users.id [delete: set null]
+Ref: audit_logs.user_id > users.id [delete: set null]
+Ref: audit_logs.conversation_id > conversations.id [delete: set null]

@@ -1,0 +1,17 @@
+{
+   "hooks": {
+      "PreToolUse": [
+         {
+            "matcher": "Bash",
+            "hooks": [
+               {
+                  "type": "command",
+                  "command": "node \"$(git rev-parse --show-toplevel)/scripts/agent-hooks/guard-commands.mjs\"",
+                  "statusMessage": "Checking the command against the repository guard",
+                  "timeout": 15
+               }
+            ]
+         }
+      ]
+   }
+}

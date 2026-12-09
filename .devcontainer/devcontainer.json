@@ -1,0 +1,41 @@
+{
+   "name": "mm-website agent sandbox",
+   "build": {
+      "dockerfile": "Dockerfile",
+      "args": {
+         "TZ": "${localEnv:TZ:Europe/Prague}",
+         "CLAUDE_CODE_VERSION": "2.1.332"
+      }
+   },
+   "runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW"],
+   "customizations": {
+      "vscode": {
+         "extensions": [
+            "anthropic.claude-code",
+            "dbaeumer.vscode-eslint",
+            "esbenp.prettier-vscode"
+         ],
+         "settings": {
+            "editor.formatOnSave": true,
+            "editor.defaultFormatter": "esbenp.prettier-vscode"
+         }
+      }
+   },
+   "remoteUser": "node",
+   "mounts": [
+      "source=mm-agent-bashhistory-${devcontainerId},target=/commandhistory,type=volume",
+      "source=mm-agent-claude-config-${devcontainerId},target=/home/node/.claude,type=volume"
+   ],
+   "containerEnv": {
+      "NODE_OPTIONS": "--max-old-space-size=4096",
+      "CLAUDE_CONFIG_DIR": "/home/node/.claude",
+      "GH_TOKEN": "${localEnv:MM_AGENT_GH_TOKEN}",
+      "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+      "TURBO_TELEMETRY_DISABLED": "1",
+      "NEXT_TELEMETRY_DISABLED": "1"
+   },
+   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
+   "workspaceFolder": "/workspace",
+   "postStartCommand": "sudo /usr/local/bin/init-firewall.sh",
+   "waitFor": "postStartCommand"
+}
